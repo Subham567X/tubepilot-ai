@@ -124,15 +124,18 @@ async function startEmbeddedBackend() {
     BACKEND_PUBLIC_URL: `http://127.0.0.1:${port}`,
   };
 
+  const logFile = path.join(app.getPath("userData"), "backend.log");
+  const outFd = fs.openSync(logFile, "a");
+
   backendProcess = spawn(backendExe, [], {
     cwd: path.dirname(backendExe),
     env,
     windowsHide: true,
-    stdio: "ignore",
+    stdio: ["ignore", outFd, outFd],
   });
 
   const baseUrl = `http://127.0.0.1:${port}`;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 85; i++) {
     try {
       await fetchJson(`${baseUrl}/api/health`);
       activeBackendUrl = baseUrl;
