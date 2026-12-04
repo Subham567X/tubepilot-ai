@@ -79,6 +79,11 @@ def create_app() -> FastAPI:
     ):
         app.include_router(r)
 
+    if settings.ui_static_dir:
+        ui_dir = Path(settings.ui_static_dir).resolve()
+        if ui_dir.exists() and ui_dir.is_dir():
+            app.mount("/", StaticFiles(directory=str(ui_dir), html=True), name="ui")
+
     return app
 
 

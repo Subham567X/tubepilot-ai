@@ -26,6 +26,16 @@
       "desktop-shell.html",
       "build/**/*"
     ],
+    "extraResources": [
+      {
+        "from": "resources/ui",
+        "to": "ui"
+      },
+      {
+        "from": "resources/tubepilot-backend",
+        "to": "tubepilot-backend"
+      }
+    ],
     "win": {
       "icon": "build/icon.ico",
       "signAndEditExecutable": false,

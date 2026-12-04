@@ -24,7 +24,13 @@ import type {
   VideoVersion,
 } from "./types";
 
-export const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL ||
+  (typeof window !== "undefined" &&
+  window.location.protocol.startsWith("http") &&
+  window.location.port !== "3000"
+    ? window.location.origin
+    : "http://localhost:8000");
 
 export function storageFileUrl(localPath: string | null | undefined): string | null {
   if (!localPath) return null;

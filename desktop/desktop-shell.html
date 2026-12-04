@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>TubePilot AI Desktop — Local Control Center</title>
+    <title>TubePilot AI Desktop — Connection & Diagnostics</title>
     <style>
       body {
         margin: 0;
@@ -22,8 +22,8 @@
       }
       h1 { margin: 0; font-size: 24px; color: #22d3ee; }
       .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; }
-      input {
-        flex: 1; min-width: 220px; padding: 10px 12px; border-radius: 10px;
+      input, select {
+        flex: 1; min-width: 200px; padding: 10px 12px; border-radius: 10px;
         border: 1px solid rgba(148, 163, 184, 0.25); background: #020617; color: #f8fafc;
       }
       button {
@@ -40,12 +40,16 @@
       <div class="panel">
         <h1>TubePilot AI Desktop</h1>
         <p style="color:#94a3b8;font-size:13px;">
-          Desktop Control Center — Local FFmpeg verification, secure folder selection, Web/Cloud endpoint sync, and update checks.
+          Standalone Embedded Engine (default) runs FastAPI + SQLite + UI directly inside this Windows app, or switch to Cloud Mode to connect to a remote Vercel/Render server.
         </p>
         <div class="row">
-          <input id="webUrl" placeholder="Web App URL (e.g. http://localhost:3000 or https://tubepilot.vercel.app)" />
-          <input id="apiUrl" placeholder="Backend API URL (e.g. http://127.0.0.1:8000)" />
-          <button onclick="saveAndOpen()">Connect & Launch Studio</button>
+          <select id="mode">
+            <option value="standalone">Standalone Embedded Desktop Engine</option>
+            <option value="cloud">Remote Cloud / Localhost URL</option>
+          </select>
+          <input id="webUrl" placeholder="Cloud Web URL (e.g. https://tubepilot.vercel.app)" />
+          <input id="apiUrl" placeholder="Cloud Backend URL (e.g. https://tubepilot-backend.onrender.com)" />
+          <button onclick="saveAndOpen()">Save & Open Studio</button>
         </div>
       </div>
 
@@ -66,15 +70,21 @@
 
       async function init() {
         const prefs = await window.tubepilotDesktop.getPrefs();
+        document.getElementById("mode").value = prefs.mode || "standalone";
         document.getElementById("webUrl").value = prefs.webUrl || "http://localhost:3000";
         document.getElementById("apiUrl").value = prefs.apiUrl || "http://127.0.0.1:8000";
         out({ prefs, backend: await window.tubepilotDesktop.getBackendStatus() });
       }
       async function saveAndOpen() {
+        const mode = document.getElementById("mode").value;
         const webUrl = document.getElementById("webUrl").value.trim();
         const apiUrl = document.getElementById("apiUrl").value.trim();
-        await window.tubepilotDesktop.savePrefs({ webUrl, apiUrl });
-        window.location.href = webUrl;
+        const saved = await window.tubepilotDesktop.savePrefs({ mode, webUrl, apiUrl });
+        if (mode === "standalone" && saved.activeBackendUrl) {
+          window.location.href = saved.activeBackendUrl;
+        } else {
+          window.location.href = webUrl;
+        }
       }
       async function checkFfmpeg() { out(await window.tubepilotDesktop.checkFfmpeg()); }
       async function pickFolder() { out(await window.tubepilotDesktop.pickMediaOrFolder("folder")); }

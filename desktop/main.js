@@ -1,7 +1,8 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, Notification, shell } = require("electron");
 const path = require("path");
 const fs = require("fs");
-const { execFile } = require("child_process");
+const net = require("net");
+const { execFile, spawn } = require("child_process");
 
 let autoUpdater = null;
 try {
@@ -11,6 +12,7 @@ try {
 }
 
 const DEFAULT_PREFS = {
+  mode: "standalone", // "standalone" (embedded backend+UI) | "cloud" (custom webUrl/apiUrl)
   webUrl: process.env.TUBEPILOT_WEB_URL || "http://localhost:3000",
   apiUrl: process.env.TUBEPILOT_API_URL || "http://127.0.0.1:8000",
   minimizeToTray: true,
@@ -23,6 +25,8 @@ let splashWindow = null;
 let tray = null;
 let isQuitting = false;
 let pollTimer = null;
+let backendProcess = null;
+let activeBackendUrl = null;
 
 function prefsPath() {
   return path.join(app.getPath("userData"), "desktop-prefs.json");
@@ -35,7 +39,7 @@ function loadPrefs() {
       return { ...DEFAULT_PREFS, ...JSON.parse(fs.readFileSync(p, "utf-8")) };
     }
   } catch {
-    // ignore malformed prefs and fall back
+    // ignore malformed prefs
   }
   return { ...DEFAULT_PREFS };
 }
@@ -78,7 +82,80 @@ async function fetchJson(url) {
   return res.json();
 }
 
-function createWindows() {
+function findFreePort(start = 8765) {
+  return new Promise((resolve) => {
+    const srv = net.createServer();
+    srv.unref();
+    srv.on("error", () => resolve(findFreePort(start + 1)));
+    srv.listen(start, "127.0.0.1", () => {
+      const { port } = srv.address();
+      srv.close(() => resolve(port));
+    });
+  });
+}
+
+function resolveEmbeddedPaths() {
+  const resRoot = app.isPackaged ? process.resourcesPath : path.join(__dirname, "resources");
+  const backendExe = path.join(resRoot, "tubepilot-backend", "tubepilot-backend.exe");
+  const uiDir = path.join(resRoot, "ui");
+  return { resRoot, backendExe, uiDir };
+}
+
+async function startEmbeddedBackend() {
+  const { backendExe, uiDir } = resolveEmbeddedPaths();
+  if (!fs.existsSync(backendExe) || !fs.existsSync(uiDir)) {
+    return null;
+  }
+
+  const port = await findFreePort(8765);
+  const dataDir = path.join(app.getPath("userData"), "data");
+  const storageDir = path.join(dataDir, "storage");
+  fs.mkdirSync(storageDir, { recursive: true });
+  const dbPath = path.join(dataDir, "tubepilot.db").replace(/\\/g, "/");
+
+  const env = {
+    ...process.env,
+    APP_HOST: "127.0.0.1",
+    APP_PORT: String(port),
+    DATABASE_URL: `sqlite:///${dbPath}`,
+    LOCAL_STORAGE_DIR: storageDir,
+    UI_STATIC_DIR: uiDir,
+    FRONTEND_URL: `http://127.0.0.1:${port}`,
+    BACKEND_PUBLIC_URL: `http://127.0.0.1:${port}`,
+  };
+
+  backendProcess = spawn(backendExe, [], {
+    cwd: path.dirname(backendExe),
+    env,
+    windowsHide: true,
+    stdio: "ignore",
+  });
+
+  const baseUrl = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 40; i++) {
+    try {
+      await fetchJson(`${baseUrl}/api/health`);
+      activeBackendUrl = baseUrl;
+      return baseUrl;
+    } catch {
+      await new Promise((r) => setTimeout(r, 350));
+    }
+  }
+  return null;
+}
+
+function stopEmbeddedBackend() {
+  if (backendProcess && !backendProcess.killed) {
+    try {
+      backendProcess.kill();
+    } catch {
+      // ignore
+    }
+  }
+  backendProcess = null;
+}
+
+async function createWindows() {
   const prefs = loadPrefs();
   const iconPath = path.join(__dirname, "build", "icon.ico");
 
@@ -93,9 +170,17 @@ function createWindows() {
   });
   splashWindow.loadFile(path.join(__dirname, "splash.html"));
 
+  let targetUrl = prefs.webUrl;
+  if (prefs.mode !== "cloud") {
+    const embeddedUrl = await startEmbeddedBackend();
+    if (embeddedUrl) {
+      targetUrl = embeddedUrl;
+    }
+  }
+
   mainWindow = new BrowserWindow({
-    width: 1360,
-    height: 860,
+    width: 1380,
+    height: 880,
     minWidth: 960,
     minHeight: 640,
     show: false,
@@ -110,7 +195,7 @@ function createWindows() {
     },
   });
 
-  mainWindow.loadURL(prefs.webUrl).catch(() => {
+  mainWindow.loadURL(targetUrl).catch(() => {
     mainWindow.loadFile(path.join(__dirname, "desktop-shell.html"));
   });
 
@@ -124,7 +209,7 @@ function createWindows() {
     setTimeout(() => {
       if (splashWindow && !splashWindow.isDestroyed()) splashWindow.close();
       if (mainWindow && !mainWindow.isDestroyed()) mainWindow.show();
-    }, 900);
+    }, 500);
   });
 
   mainWindow.on("close", (e) => {
@@ -132,7 +217,7 @@ function createWindows() {
     if (!isQuitting && latestPrefs.minimizeToTray) {
       e.preventDefault();
       mainWindow.hide();
-      showDesktopNotification("TubePilot AI Desktop", "Minimized to system tray. Background automation remains monitored.");
+      showDesktopNotification("TubePilot AI Desktop", "Minimized to system tray. Background automation remains active.");
     }
   });
 }
@@ -144,7 +229,16 @@ function createTray() {
   const contextMenu = Menu.buildFromTemplate([
     { label: "Open TubePilot AI", click: () => mainWindow && mainWindow.show() },
     {
-      label: "Local Desktop Control Center",
+      label: "Open Standalone App",
+      click: () => {
+        if (mainWindow && activeBackendUrl) {
+          mainWindow.loadURL(activeBackendUrl);
+          mainWindow.show();
+        }
+      },
+    },
+    {
+      label: "Desktop Connection & FFmpeg Settings",
       click: () => {
         if (mainWindow) {
           mainWindow.loadFile(path.join(__dirname, "desktop-shell.html"));
@@ -158,6 +252,7 @@ function createTray() {
       label: "Quit TubePilot AI",
       click: () => {
         isQuitting = true;
+        stopEmbeddedBackend();
         app.quit();
       },
     },
@@ -168,6 +263,7 @@ function createTray() {
 
 async function checkForUpdates(interactive = false) {
   const prefs = loadPrefs();
+  const apiBase = activeBackendUrl || prefs.apiUrl;
   if (autoUpdater && app.isPackaged) {
     try {
       const result = await autoUpdater.checkForUpdates();
@@ -177,7 +273,7 @@ async function checkForUpdates(interactive = false) {
     }
   }
   try {
-    const manifest = await fetchJson(`${prefs.apiUrl}/api/updates/latest?current_version=${app.getVersion()}`);
+    const manifest = await fetchJson(`${apiBase}/api/updates/latest?current_version=${app.getVersion()}`);
     if (interactive && manifest.update_available) {
       showDesktopNotification("TubePilot Update Available", `Version ${manifest.latest_version} is available.`);
     }
@@ -188,7 +284,7 @@ async function checkForUpdates(interactive = false) {
 }
 
 function registerIpc() {
-  ipcMain.handle("desktop:get-prefs", () => loadPrefs());
+  ipcMain.handle("desktop:get-prefs", () => ({ ...loadPrefs(), activeBackendUrl }));
   ipcMain.handle("desktop:save-prefs", (_e, patch) => savePrefs(patch));
   ipcMain.handle("desktop:check-ffmpeg", () => detectFfmpeg());
   ipcMain.handle("desktop:check-updates", () => checkForUpdates(true));
@@ -203,28 +299,30 @@ function registerIpc() {
 
   ipcMain.handle("desktop:backend-status", async () => {
     const prefs = loadPrefs();
+    const apiBase = activeBackendUrl || prefs.apiUrl;
     try {
       const [health, uploads] = await Promise.all([
-        fetchJson(`${prefs.apiUrl}/api/health`),
-        fetchJson(`${prefs.apiUrl}/api/youtube/uploads`),
+        fetchJson(`${apiBase}/api/health`),
+        fetchJson(`${apiBase}/api/youtube/uploads`),
       ]);
-      return { connected: true, health, uploadCount: Array.isArray(uploads) ? uploads.length : 0 };
+      return { connected: true, apiBase, health, uploadCount: Array.isArray(uploads) ? uploads.length : 0 };
     } catch (err) {
-      return { connected: false, error: String(err) };
+      return { connected: false, apiBase, error: String(err) };
     }
   });
 }
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   app.setAppUserModelId("ai.tubepilot.desktop");
   registerIpc();
-  createWindows();
   createTray();
+  await createWindows();
 
   pollTimer = setInterval(async () => {
     const prefs = loadPrefs();
+    const apiBase = activeBackendUrl || prefs.apiUrl;
     try {
-      const runs = await fetchJson(`${prefs.apiUrl}/api/automation/runs`);
+      const runs = await fetchJson(`${apiBase}/api/automation/runs`);
       if (Array.isArray(runs) && runs[0]?.status === "awaiting_approval" && tray) {
         tray.setToolTip("TubePilot AI — Upload awaiting your approval");
       }
@@ -237,6 +335,7 @@ app.whenReady().then(() => {
 app.on("before-quit", () => {
   isQuitting = true;
   if (pollTimer) clearInterval(pollTimer);
+  stopEmbeddedBackend();
 });
 
 app.on("window-all-closed", () => {

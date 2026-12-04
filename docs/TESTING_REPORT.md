@@ -18,10 +18,11 @@ Generated from directly executed tests and builds in the local workspace (`c:\Us
 - **Result**: **Passed** (Next.js 15.5.29 compiled in 6.4s; TypeScript strict check, ESLint, and static page generation succeeded with 0 errors).
 - **Verified Features**: Animated Welcome Screen, Login/Register sync page, Light/Dark mode toggle, Global Multilingual Control Center, AI Assistant page, and all 15 dashboard/studio workspaces.
 
-## 3. Windows Desktop PC App (`desktop/`)
+## 3. Standalone Windows Desktop PC App (`desktop/`)
 - **Smoke & Security Tests (`node desktop/tests/desktop.test.js`)**: **Passed** (verified Electron config, icon.ico, and zero secret exposure in `preload.js`).
-- **Windows Portable Executable (`electron-builder --win portable`)**: **Succeeded** → `desktop/dist/TubePilot-AI-Desktop-1.2.0-portable-x64.exe` (75,308,606 bytes).
-- **Windows NSIS Installer (`makensis.exe desktop/build/setup.nsi`)**: **Succeeded** → `desktop/dist/TubePilot-AI-Desktop-1.2.0-Setup-x64.exe` (116,620,071 bytes).
+- **Embedded Engine Smoke Probe (`desktop/dist/win-unpacked/resources/tubepilot-backend/tubepilot-backend.exe`)**: **Passed** — verified standalone PyInstaller executable boots with `UI_STATIC_DIR`, serves `/api/health` (`200 OK`), detects FFmpeg (`ffmpeg_available: true`), and serves the static Next.js UI at `/`.
+- **Windows Portable Executable (`electron-builder --win portable`)**: **Succeeded** → `desktop/dist/TubePilot-AI-Desktop-1.2.0-portable-x64.exe` (137,394,295 bytes).
+- **Windows NSIS Installer (`makensis.exe desktop/build/setup.nsi`)**: **Succeeded** → `desktop/dist/TubePilot-AI-Desktop-1.2.0-Setup-x64.exe` (203,622,930 bytes).
 - **Note**: Executables are unsigned (no paid Windows EV code-signing certificate configured); Windows SmartScreen may prompt until signed with a publisher certificate.
 
 ## 4. Brand Logo Package (`scripts/generate_brand_assets.py`)

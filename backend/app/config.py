@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     # App release metadata
     app_version: str = "1.2.0"
     github_repository: str = "Subham567X/tubepilot-ai"
+    ui_static_dir: str = ""
 
     # FFmpeg
     ffmpeg_path: str = ""
