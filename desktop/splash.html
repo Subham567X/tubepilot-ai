@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>TubePilot AI Desktop</title>
+    <style>
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at top left, rgba(139, 92, 246, 0.25), #050816 55%);
+        color: #f8fafc;
+        font-family: "Segoe UI", Inter, sans-serif;
+        overflow: hidden;
+      }
+      .card {
+        text-align: center;
+        padding: 36px 44px;
+        border-radius: 24px;
+        background: rgba(11, 17, 36, 0.85);
+        border: 1px solid rgba(34, 211, 238, 0.28);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+      }
+      img {
+        width: 78px;
+        height: 78px;
+        margin-bottom: 14px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 24px;
+        background: linear-gradient(90deg, #22d3ee, #8b5cf6);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      p {
+        margin: 8px 0 0;
+        font-size: 13px;
+        color: #94a3b8;
+      }
+      .bar {
+        margin: 20px auto 0;
+        width: 220px;
+        height: 4px;
+        border-radius: 999px;
+        background: rgba(148, 163, 184, 0.2);
+        overflow: hidden;
+      }
+      .bar > div {
+        width: 45%;
+        height: 100%;
+        background: linear-gradient(90deg, #22d3ee, #8b5cf6);
+        animation: slide 1.2s ease-in-out infinite alternate;
+      }
+      @keyframes slide {
+        from { transform: translateX(-20%); }
+        to { transform: translateX(135%); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <img src="build/icon.png" alt="TubePilot AI" />
+      <h1>TubePilot AI Desktop</h1>
+      <p>Your Channel. Your AI. Your Growth.</p>
+      <div class="bar"><div></div></div>
+    </div>
+  </body>
+</html>

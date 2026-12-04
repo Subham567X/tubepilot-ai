@@ -1,0 +1,70 @@
+{
+  "name": "tubepilot-ai-desktop",
+  "version": "1.2.0",
+  "description": "TubePilot AI Desktop — Windows PC application for YouTube automation, FFmpeg processing, and cloud sync.",
+  "main": "main.js",
+  "author": "TubePilot AI",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node tests/desktop.test.js",
+    "build:win": "electron-builder --win",
+    "pack:dir": "electron-builder --win --dir"
+  },
+  "build": {
+    "appId": "ai.tubepilot.desktop",
+    "productName": "TubePilot AI Desktop",
+    "copyright": "Copyright © 2026 TubePilot AI",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "splash.html",
+      "desktop-shell.html",
+      "build/**/*"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "artifactName": "TubePilot-AI-Desktop-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "TubePilot AI Desktop"
+    },
+    "portable": {
+      "artifactName": "TubePilot-AI-Desktop-${version}-portable-${arch}.exe"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "tubepilot-ai",
+        "repo": "tubepilot-ai"
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "^34.3.0",
+    "electron-builder": "^25.1.8"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  }
+}

@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+desktop/node_modules/
+desktop/dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Next.js
+frontend/.next/
+frontend/out/
+
+# Environment & Secrets
+.env
+.env.local
+*.pem
+*.key
+
+# Local runtime data & processed video outputs
+backend/data/
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs
+*.log

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" fill="none">
+  <defs>
+    <linearGradient id="tpGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#8B5CF6"/>
+    </linearGradient>
+    <linearGradient id="tpCyan" x1="0%" y1="0%" x2="100%" y2="50%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+    <linearGradient id="tpPurple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="136" height="136" rx="34" fill="#0F172A" stroke="url(#tpGrad)" stroke-width="5"/>
+  <polygon points="48,40 120,80 68,80" fill="url(#tpCyan)"/>
+  <polygon points="68,80 120,80 48,120" fill="url(#tpPurple)"/>
+  <circle cx="106" cy="46" r="9" fill="#F8FAFC" stroke="#22D3EE" stroke-width="2.5"/>
+  <circle cx="56" cy="80" r="5" fill="#F8FAFC"/>
+  <text x="172" y="88" font-family="Inter, Segoe UI, sans-serif" font-size="50" font-weight="800" fill="#F8FAFC">TubePilot <tspan fill="#22D3EE">AI</tspan></text>
+  <text x="174" y="122" font-family="Inter, Segoe UI, sans-serif" font-size="18" font-weight="600" fill="#94A3B8">Your Channel. Your AI. Your Growth.</text>
+</svg>
