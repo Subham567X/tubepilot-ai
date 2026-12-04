@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Cloud, OctagonAlert, RefreshCw, ShieldCheck, Unplug } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, Cloud, Copy, KeyRound, OctagonAlert, RefreshCw, Save, ShieldCheck, Unplug } from "lucide-react";
 import { api } from "@/lib/api";
-import type { ActivityLog, CapabilityStatus, OAuthConnection, UpdateManifest } from "@/lib/types";
+import type { ActivityLog, CapabilityStatus, CredentialsStatus, OAuthConnection, UpdateManifest } from "@/lib/types";
 
 export function SettingsPage({
   capabilities,
@@ -12,6 +12,7 @@ export function SettingsPage({
   onConnectGoogle,
   onRevokeConnection,
   onResolveLog,
+  onCredentialsSaved,
 }: {
   capabilities: CapabilityStatus | null;
   connections: OAuthConnection[];
@@ -19,9 +20,56 @@ export function SettingsPage({
   onConnectGoogle: () => void;
   onRevokeConnection: (id: string) => Promise<void>;
   onResolveLog: (id: string) => Promise<void>;
+  onCredentialsSaved: () => Promise<void>;
 }) {
   const [updateInfo, setUpdateInfo] = useState<UpdateManifest | null>(null);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+
+  const [credStatus, setCredStatus] = useState<CredentialsStatus | null>(null);
+  const [clientId, setClientId] = useState("");
+  const [clientSecret, setClientSecret] = useState("");
+  const [redirectUri, setRedirectUri] = useState("");
+  const [geminiKey, setGeminiKey] = useState("");
+  const [openaiKey, setOpenaiKey] = useState("");
+  const [hfToken, setHfToken] = useState("");
+  const [savingCreds, setSavingCreds] = useState(false);
+  const [credMsg, setCredMsg] = useState<string | null>(null);
+  const [copiedUri, setCopiedUri] = useState(false);
+
+  useEffect(() => {
+    api.getCredentials().then((st) => {
+      setCredStatus(st);
+      setRedirectUri(st.google_redirect_uri);
+    }).catch(() => undefined);
+  }, []);
+
+  const handleSaveCreds = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingCreds(true);
+    setCredMsg(null);
+    try {
+      const updated = await api.saveCredentials({
+        google_client_id: clientId || null,
+        google_client_secret: clientSecret || null,
+        google_redirect_uri: redirectUri || null,
+        gemini_api_key: geminiKey || null,
+        openai_api_key: openaiKey || null,
+        hf_api_token: hfToken || null,
+      });
+      setCredStatus(updated);
+      setClientId("");
+      setClientSecret("");
+      setGeminiKey("");
+      setOpenaiKey("");
+      setHfToken("");
+      await onCredentialsSaved();
+      setCredMsg("Credentials encrypted & activated immediately. You can click 'Connect Google Account' now.");
+    } catch (err) {
+      setCredMsg(`Save failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setSavingCreds(false);
+    }
+  };
 
   const checkUpdates = async () => {
     setCheckingUpdate(true);
@@ -37,9 +85,129 @@ export function SettingsPage({
       <div>
         <h2 className="text-2xl font-bold text-white">Settings, OAuth Security & Activity Logs</h2>
         <p className="mt-1 text-sm text-slate-400">
-          Manage Fernet-encrypted OAuth 2.0 connections, inspect external API/quota requirements, and audit system logs.
+          Configure encrypted Google OAuth & AI API credentials, manage OAuth connections, and audit system logs.
         </p>
       </div>
+
+      {/* In-App Encrypted Credentials Manager */}
+      <form onSubmit={handleSaveCreds} className="glass-panel rounded-2xl p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+              <KeyRound className="h-4 w-4 text-cyan-400" />
+              Google OAuth & AI API Credentials (Encrypted at Rest)
+            </h3>
+            <p className="text-xs text-slate-400">
+              Create a Web OAuth 2.0 Client in{" "}
+              <a
+                href="https://console.cloud.google.com/apis/credentials"
+                target="_blank"
+                rel="noreferrer"
+                className="text-cyan-300 underline"
+              >
+                Google Cloud Console
+              </a>{" "}
+              (enable Google Drive API, YouTube Data API v3, and YouTube Analytics API).
+            </p>
+          </div>
+          {credStatus && (
+            <span
+              className={`rounded-full px-3 py-1 text-[11px] font-semibold ${
+                credStatus.google_client_id_set && credStatus.google_client_secret_set
+                  ? "bg-emerald-500/20 text-emerald-300"
+                  : "bg-amber-500/20 text-amber-300"
+              }`}
+            >
+              {credStatus.google_client_id_set && credStatus.google_client_secret_set
+                ? `Google OAuth Ready (${credStatus.google_client_id_preview})`
+                : "Google OAuth Needs Client ID & Secret"}
+            </span>
+          )}
+        </div>
+
+        {credStatus && (
+          <div className="glass-card flex flex-wrap items-center justify-between gap-2 rounded-xl p-3 text-xs">
+            <div>
+              <span className="font-semibold text-cyan-300">Authorized Redirect URI to add in Google Cloud: </span>
+              <code className="text-white">{credStatus.google_redirect_uri}</code>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(credStatus.google_redirect_uri);
+                setCopiedUri(true);
+                setTimeout(() => setCopiedUri(false), 1500);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] text-slate-200"
+            >
+              {copiedUri ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
+              Copy URI
+            </button>
+          </div>
+        )}
+
+        <div className="grid gap-3 md:grid-cols-2 text-xs">
+          <input
+            value={clientId}
+            onChange={(e) => setClientId(e.target.value)}
+            placeholder={credStatus?.google_client_id_set ? "Google Client ID (already set — paste to replace)" : "GOOGLE_CLIENT_ID (*.apps.googleusercontent.com)"}
+            className="rounded-xl border border-white/15 bg-slate-950/70 px-3 py-2 text-white"
+          />
+          <input
+            type="password"
+            value={clientSecret}
+            onChange={(e) => setClientSecret(e.target.value)}
+            placeholder={credStatus?.google_client_secret_set ? "Google Client Secret (already set — paste to replace)" : "GOOGLE_CLIENT_SECRET"}
+            className="rounded-xl border border-white/15 bg-slate-950/70 px-3 py-2 text-white"
+          />
+          <input
+            value={redirectUri}
+            onChange={(e) => setRedirectUri(e.target.value)}
+            placeholder="GOOGLE_REDIRECT_URI"
+            className="rounded-xl border border-white/15 bg-slate-950/70 px-3 py-2 text-white"
+          />
+          <input
+            type="password"
+            value={geminiKey}
+            onChange={(e) => setGeminiKey(e.target.value)}
+            placeholder={credStatus?.gemini_api_key_set ? "GEMINI_API_KEY (set — paste to replace)" : "Optional GEMINI_API_KEY"}
+            className="rounded-xl border border-white/15 bg-slate-950/70 px-3 py-2 text-white"
+          />
+          <input
+            type="password"
+            value={openaiKey}
+            onChange={(e) => setOpenaiKey(e.target.value)}
+            placeholder={credStatus?.openai_api_key_set ? "OPENAI_API_KEY (set — paste to replace)" : "Optional OPENAI_API_KEY"}
+            className="rounded-xl border border-white/15 bg-slate-950/70 px-3 py-2 text-white"
+          />
+          <input
+            type="password"
+            value={hfToken}
+            onChange={(e) => setHfToken(e.target.value)}
+            placeholder={credStatus?.hf_api_token_set ? "HF_API_TOKEN (set — paste to replace)" : "Optional HF_API_TOKEN (FLUX free-tier images)"}
+            className="rounded-xl border border-white/15 bg-slate-950/70 px-3 py-2 text-white"
+          />
+        </div>
+
+        {credMsg && <div className="rounded-xl border border-cyan-400/30 bg-cyan-950/40 p-2.5 text-xs text-cyan-200">{credMsg}</div>}
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="submit"
+            disabled={savingCreds}
+            className="neon-gradient-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold disabled:opacity-50"
+          >
+            <Save className="h-3.5 w-3.5" /> {savingCreds ? "Saving..." : "Save & Activate Credentials"}
+          </button>
+          <button
+            type="button"
+            onClick={onConnectGoogle}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-cyan-400/30 bg-cyan-500/15 px-4 py-2 text-xs font-semibold text-cyan-300"
+          >
+            <Cloud className="h-3.5 w-3.5" /> Connect Google OAuth
+          </button>
+        </div>
+      </form>
 
       {/* OAuth Connections */}
       <div className="glass-panel rounded-2xl p-5">

@@ -364,3 +364,9 @@ CREATE TABLE IF NOT EXISTS user_sync_states (
     last_synced_from VARCHAR(32) NOT NULL DEFAULT 'web',
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS app_credentials (
+    cred_key VARCHAR(64) PRIMARY KEY,
+    encrypted_value TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

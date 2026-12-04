@@ -6,6 +6,7 @@ import type {
   AutomationRun,
   BrandingProfile,
   CapabilityStatus,
+  CredentialsStatus,
   DriveSource,
   LanguageOption,
   LearningInsight,
@@ -193,4 +194,7 @@ export const api = {
     req<AssistantResponse>("/api/assistant/chat", { method: "POST", body: JSON.stringify({ message, languages }) }),
   checkUpdates: (currentVersion?: string) =>
     req<UpdateManifest>(`/api/updates/latest${currentVersion ? `?current_version=${encodeURIComponent(currentVersion)}` : ""}`),
+  getCredentials: () => req<CredentialsStatus>("/api/settings/credentials"),
+  saveCredentials: (body: Record<string, string | null>) =>
+    req<CredentialsStatus>("/api/settings/credentials", { method: "POST", body: JSON.stringify(body) }),
 };

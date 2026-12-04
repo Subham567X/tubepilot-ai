@@ -63,3 +63,22 @@ def test_account_register_login_web_desktop_sync_assistant_and_updates(client):
     assert upd_check.status_code == 200
     assert upd_check.json()["latest_version"] == "1.2.0"
     assert upd_check.json()["update_available"] is True
+
+    # 6. Encrypted In-App Credentials Manager activates Google OAuth without leaking raw secret
+    save_cred = client.post(
+        "/api/settings/credentials",
+        json={
+            "google_client_id": "1234567890-abcdef.apps.googleusercontent.com",
+            "google_client_secret": "GOCSPX-super-secret-value-999",
+        },
+    )
+    assert save_cred.status_code == 200
+    cred_body = save_cred.json()
+    assert cred_body["google_client_id_set"] is True
+    assert cred_body["google_client_secret_set"] is True
+    assert "GOCSPX-super-secret-value-999" not in str(cred_body)
+
+    oauth_start = client.get("/api/auth/google/start")
+    assert oauth_start.status_code == 200
+    assert oauth_start.json()["configured"] is True
+    assert "accounts.google.com/o/oauth2/auth" in oauth_start.json()["authorization_url"]

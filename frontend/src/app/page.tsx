@@ -210,7 +210,11 @@ export default function TubePilotDashboard() {
     try {
       const res = await api.googleOAuthStart();
       if (!res.configured) {
-        setBanner({ type: "error", text: res.note });
+        setPage("settings");
+        setBanner({
+          type: "error",
+          text: `${res.note} Paste your Google Client ID & Secret below and click Save & Activate Credentials.`,
+        });
         return;
       }
       window.open(res.authorization_url, "_blank", "noopener,noreferrer");
@@ -591,6 +595,7 @@ export default function TubePilotDashboard() {
                 await api.resolveLog(id);
               })
             }
+            onCredentialsSaved={refreshAll}
           />
         )}
       </main>

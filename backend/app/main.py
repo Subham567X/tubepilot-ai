@@ -20,11 +20,13 @@ from .routers import (
     health,
     selector,
     seo,
+    settings as settings_router,
     studio,
     updates,
     videos,
     youtube,
 )
+from .routers.settings import load_saved_credentials_into_env
 from .services.scheduler_service import scheduler_service
 
 
@@ -33,6 +35,7 @@ async def lifespan(_app: FastAPI):
     settings = get_settings()
     settings.ensure_dirs()
     init_db()
+    load_saved_credentials_into_env()
     scheduler_service.start()
     try:
         yield
@@ -72,6 +75,7 @@ def create_app() -> FastAPI:
         branding.router,
         selector.router,
         seo.router,
+        settings_router.router,
         studio.router,
         youtube.router,
         analytics.router,

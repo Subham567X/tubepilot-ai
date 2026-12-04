@@ -161,31 +161,33 @@ def probe_media_file(file_path: Path) -> dict[str, Any]:
         return {}
 
 
-def build_google_oauth_flow(state: str | None = None) -> Flow:
+def build_google_oauth_flow(state: str | None = None, redirect_uri: str | None = None) -> Flow:
     settings = get_settings()
+    effective_redirect = (redirect_uri or settings.google_redirect_uri).strip()
     client_config = {
         "web": {
             "client_id": settings.google_client_id,
             "client_secret": settings.google_client_secret,
             "auth_uri": "https://accounts.google.com/o/oauth2/auth",
             "token_uri": "https://oauth2.googleapis.com/token",
-            "redirect_uris": [settings.google_redirect_uri],
+            "redirect_uris": [effective_redirect],
         }
     }
     return Flow.from_client_config(
         client_config,
         scopes=GOOGLE_OAUTH_SCOPES,
         state=state,
-        redirect_uri=settings.google_redirect_uri,
+        redirect_uri=effective_redirect,
     )
 
 
-def get_google_auth_start_url(provider: str = "google_combined") -> tuple[str, list[str], bool]:
+def get_google_auth_start_url(provider: str = "google_combined", redirect_uri: str | None = None) -> tuple[str, list[str], bool]:
     settings = get_settings()
     if not settings.google_oauth_configured:
         return "", GOOGLE_OAUTH_SCOPES, False
-    state = sign_oauth_state({"provider": provider})
-    flow = build_google_oauth_flow(state=state)
+    effective_redirect = (redirect_uri or settings.google_redirect_uri).strip()
+    state = sign_oauth_state({"provider": provider, "redirect_uri": effective_redirect})
+    flow = build_google_oauth_flow(state=state, redirect_uri=effective_redirect)
     auth_url, _ = flow.authorization_url(
         access_type="offline",
         include_granted_scopes="true",
@@ -194,10 +196,16 @@ def get_google_auth_start_url(provider: str = "google_combined") -> tuple[str, l
     return auth_url, GOOGLE_OAUTH_SCOPES, True
 
 
-def exchange_google_oauth_code(db: Session, code: str, provider: str = "google_combined") -> OAuthConnection:
+def exchange_google_oauth_code(
+    db: Session,
+    code: str,
+    provider: str = "google_combined",
+    redirect_uri: str | None = None,
+) -> OAuthConnection:
     settings = get_settings()
     cipher = TokenCipher()
-    flow = build_google_oauth_flow()
+    effective_redirect = (redirect_uri or settings.google_redirect_uri).strip()
+    flow = build_google_oauth_flow(redirect_uri=effective_redirect)
     flow.fetch_token(code=code)
     creds = flow.credentials
 

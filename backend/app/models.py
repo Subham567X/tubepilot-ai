@@ -422,3 +422,11 @@ class UserSyncState(Base):
     desktop_preferences: Mapped[dict[str, Any]] = mapped_column(JSONVariant, default=dict)
     last_synced_from: Mapped[str] = mapped_column(String(32), default="web")
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)
+
+
+class AppCredential(Base):
+    __tablename__ = "app_credentials"
+
+    cred_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    encrypted_value: Mapped[str] = mapped_column(Text, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, onupdate=_utcnow)

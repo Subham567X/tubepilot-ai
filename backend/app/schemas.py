@@ -575,3 +575,22 @@ class AssistantChatResponse(BaseModel):
     suggested_page: str | None = None
     live_context: dict[str, Any]
 
+
+class CredentialsUpdateRequest(BaseModel):
+    google_client_id: str | None = None
+    google_client_secret: str | None = None
+    google_redirect_uri: str | None = None
+    gemini_api_key: str | None = None
+    openai_api_key: str | None = None
+    hf_api_token: str | None = None
+
+
+class CredentialsStatusOut(BaseModel):
+    google_client_id_set: bool
+    google_client_secret_set: bool
+    google_client_id_preview: str | None = None
+    google_redirect_uri: str
+    gemini_api_key_set: bool
+    openai_api_key_set: bool
+    hf_api_token_set: bool
+

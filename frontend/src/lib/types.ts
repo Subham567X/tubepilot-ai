@@ -439,3 +439,13 @@ export interface UpdateManifest {
   signature_policy: string;
   rollback_guidance: string;
 }
+
+export interface CredentialsStatus {
+  google_client_id_set: boolean;
+  google_client_secret_set: boolean;
+  google_client_id_preview: string | null;
+  google_redirect_uri: string;
+  gemini_api_key_set: boolean;
+  openai_api_key_set: boolean;
+  hf_api_token_set: boolean;
+}
